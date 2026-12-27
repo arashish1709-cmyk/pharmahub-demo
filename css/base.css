@@ -1,0 +1,70 @@
+/* Shared tokens, controls and the medicine strip. Used by index.html and app.html */
+:root{
+  color-scheme:light;
+  --bg:light-dark(#f5f9f7,#0a0f0d); --surface:light-dark(#ffffff,#131a17); --raised:light-dark(#ffffff,#1b2420);
+  --sunk:light-dark(#e9f1ed,#0e1412); --ink:light-dark(#0e1e19,#e9f1ed); --muted:light-dark(#566760,#95a69e);
+  --line:light-dark(#dce7e2,#25302b); --accent:light-dark(#0d7a61,#3cc7a2); --on-accent:light-dark(#ffffff,#04231b);
+  --soft:light-dark(#ddf3ea,#143229); --amber:light-dark(#9a5200,#f0ae5a); --amber-soft:light-dark(#fbead3,#38270f);
+  --red:light-dark(#b72d24,#ff8d82); --red-soft:light-dark(#fbe2df,#3d1916);
+  /* the large colour field behind the headline and the sales panel */
+  --field:light-dark(#e8f8f1,#174a3e); --field-2:light-dark(#c4ebdc,#113a31); --on-field:light-dark(#0d3b30,#eefaf5); --field-muted:light-dark(#3a6759,#a9d2c5);
+  --field-bar:light-dark(#1b8e71,#7fe0c3); --field-note:light-dark(#0a6b54,#7fe0c3); --field-warn:light-dark(#8f4600,#ffc58a); --field-line:light-dark(rgb(13 59 48/.13),rgb(255 255 255/.12)); --field-btn:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.12));
+  --later:light-dark(#a3d9c5,#2e6a5b); --soon:light-dark(#eba94f,#d99443); --now:light-dark(#dd5a50,#e8685d);
+  --shadow:0 1px 2px light-dark(rgb(14 30 25/.05),rgb(0 0 0/.3)),0 8px 24px -12px light-dark(rgb(14 30 25/.14),rgb(0 0 0/.6));
+  --shadow-lg:0 24px 70px -16px light-dark(rgb(8 30 24/.38),rgb(0 0 0/.8));
+  --r:20px; --r-s:12px;
+  /* a real spring: quick start, tiny overshoot, soft landing */
+  --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI Variable","Segoe UI",Roboto,"Noto Sans",system-ui,sans-serif;
+}
+:root[data-theme=auto]{color-scheme:light dark}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,p,ul,ol,dl,dd,figure{margin:0;padding:0}ul,ol{list-style:none}
+h1,h2,h3{font-weight:650;letter-spacing:-.022em;line-height:1.15;text-wrap:balance}
+button,input,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+svg{display:block;flex:none}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 55%,transparent);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* press: immediate down, springy release */
+.btn,.press{transition:transform .5s var(--spring),background-color .18s,box-shadow .2s,opacity .18s}
+.btn:active,.press:active{transform:scale(.965);transition-duration:.07s,.1s,.1s,.1s}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;background:var(--sunk);white-space:nowrap}
+.btn.pri{background:var(--accent);color:var(--on-accent)}
+.btn.big{min-height:54px;padding:0 26px;font-size:17px}
+.btn.sm{min-height:36px;padding:0 14px;font-size:14px}
+.btn[disabled]{opacity:.42;pointer-events:none}
+@media(hover:hover){.btn:hover{background:color-mix(in srgb,var(--sunk) 88%,var(--ink))}.btn.pri:hover{background:color-mix(in srgb,var(--accent) 90%,var(--ink))}}
+
+/* The strip: foil sheet with real pockets */
+.strip{--c1:#fff;--c2:#fff;display:inline-grid;grid-template-columns:repeat(var(--cols,5),1fr);gap:var(--gap,10px);padding:var(--pad,14px);border-radius:14px;
+  background:linear-gradient(115deg,#d9dfe0 0%,#f4f7f7 22%,#c3cbcd 46%,#eef2f2 64%,#b9c2c4 100%);
+  box-shadow:inset 0 0 0 1px rgb(255 255 255/.7),inset 0 -2px 6px rgb(40 60 60/.18),0 10px 24px -12px rgb(5 25 20/.5)}
+.pocket{width:var(--size,40px);height:var(--size,40px);border-radius:50%;padding:0;position:relative;display:block;
+  background:radial-gradient(circle at 50% 60%,#8d999b,#a9b4b6 70%);box-shadow:inset 0 3px 5px rgb(20 35 35/.42),0 1px 0 rgb(255 255 255/.9)}
+.pocket.cap{width:calc(var(--size,40px)*.62);height:calc(var(--size,40px)*1.3);border-radius:999px;justify-self:center}
+.pocket i{position:absolute;inset:9%;border-radius:inherit;background:linear-gradient(160deg,color-mix(in srgb,var(--c1) 70%,#fff),var(--c1) 45%,color-mix(in srgb,var(--c1) 82%,#122));
+  box-shadow:0 3px 5px rgb(10 25 22/.38),inset 0 1.5px 1px rgb(255 255 255/.75);transition:transform .45s var(--spring),opacity .16s}
+.pocket i::after{content:"";position:absolute;left:18%;right:18%;top:calc(50% - .75px);height:1.5px;border-radius:2px;background:rgb(10 30 25/.2)}
+.pocket.cap i{background:linear-gradient(180deg,var(--c1) 50%,var(--c2) 50%)}
+.pocket.cap i::before{content:"";position:absolute;left:20%;top:12%;width:18%;height:70%;border-radius:9px;background:rgb(255 255 255/.55)}
+.pocket.cap i::after{display:none}
+.pocket.out i{transform:translateY(-55%) scale(.55);opacity:0}
+button.pocket::before{content:"";position:absolute;inset:-5px}
+button.pocket:active i{transform:scale(.88);transition-duration:.06s}
+
+/* Segmented control with a sliding thumb */
+.seg{position:relative;display:inline-flex;background:var(--sunk);border-radius:12px;padding:3px;isolation:isolate;max-width:100%}
+.seg button{position:relative;z-index:1;min-height:38px;padding:0 15px;border-radius:9px;font-weight:550;font-size:14px;color:var(--muted);white-space:nowrap;transition:color .2s}
+.seg button[aria-pressed=true]{color:var(--ink)}
+.seg .thumb{position:absolute;z-index:0;top:3px;bottom:3px;left:0;border-radius:9px;background:var(--raised);box-shadow:0 1px 3px rgb(10 30 25/.16);transition:transform .5s var(--spring),width .35s var(--ease)}
+.seg.full{display:flex}.seg.full button{flex:1;padding:0 6px}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
