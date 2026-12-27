@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>PharmaHub pharmacy ERP</title>
+<meta name="description" content="Billing, batches, expiry, credit and GST for medical stores, hospital pharmacies and medicine wholesalers.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#e8f8f1">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="site"><div class="in">
+  <a class="brand" href="index.html" id="brand">PharmaHub</a>
+  <nav aria-label="Page"><a href="#who">Who it’s for</a><a href="#expiry">Expiry</a><a href="#does">What it does</a></nav>
+  <a class="btn" href="app.html#store/today">Open demo</a>
+</div></header>
+<main>
+<section class="top"><div class="in">
+  <div>
+    <h1>Every strip, batch and rupee accounted for.</h1>
+    <p class="lead">Billing, stock, expiry, credit and GST in one place, for medical stores, hospital pharmacies and medicine wholesalers.</p>
+    <div class="cta"><a class="btn big pri" href="app.html#store/today">Try the working demo</a><a class="btn big alt" href="#who">See it for your business</a></div>
+    <p class="small">Design demo with sample data. No sign-up needed.</p>
+  </div>
+  <div class="try" id="try"></div>
+</div></section>
+
+<section class="b" id="who"><div class="in">
+  <h2>One product, shaped for where the medicine is</h2>
+  <p class="lead">Pick a business and the menu, words and first screen change to match the work.</p>
+  <div class="kinds"><div role="tablist" aria-label="Business type" id="kt"></div><div class="scene" role="tabpanel" id="scene" tabindex="0"></div></div>
+</div></section>
+
+<section class="b shelf" id="expiry"><div class="in">
+  <h2>See expiry coming a year away</h2>
+  <p class="lead">Each block is a batch on your shelf. Taller blocks are worth more, so you know what to sell or send back first. Expired stock can’t be billed.</p>
+  <div class="exp" id="exp" role="img" aria-label="Sample chart of batches by the month they expire"></div><div class="mon" id="mon" aria-hidden="true"></div>
+  <p class="key"><span><i style="background:var(--now)"></i>This month</span><span><i style="background:var(--soon)"></i>Next two months</span><span><i style="background:var(--later)"></i>Later</span></p>
+</div></section>
+
+<section class="b" id="does"><div class="in">
+  <h2>The whole day, from first bill to GST return</h2>
+  <div class="does" id="dl"></div>
+</div></section>
+
+<section class="b end"><div class="in"><h2>Bill a strip, receive a delivery, clear a khata.</h2><a class="btn big pri" href="app.html#store/bill">Open the billing counter</a></div></section>
+</main>
+<footer class="f"><div class="in"><span>PharmaHub design demo. All shops, people and figures are samples.</span><span>Made in India</span></div></footer>
+<script src="js/ui.js"></script>
+<script>{
+const el = i => document.getElementById(i);
+el('brand').insertAdjacentHTML('afterbegin', LOGO);
+/* Hero: a strip you can cut */
+const m = {name:'Amoxicillin 500 mg', pack:10, form:'cap', c1:'#c7453b', c2:'#f0b83f', price:88}; let left = 6;
+el('try').innerHTML = strip(m, left, {size:60, act:'cut', label:i => `Capsule ${i}`}) + '<div class="slip" aria-live="polite"><div><b id="n"></b><small>Tap the strip to sell loose capsules</small></div><strong id="p"></strong></div>';
+const say = () => { const k = left; el('n').textContent = `${k} ${k === 1 ? 'capsule' : 'capsules'} of ${m.name}`; glide(el('p'), k * m.price / m.pack, inr2); };
+el('p')._v = 0; say();
+el('try').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; left = +b.dataset.n === left ? left - 1 : +b.dataset.n; el('try').querySelectorAll('.pocket').forEach((x, i) => { x.classList.toggle('out', i >= left); x.setAttribute('aria-pressed', i < left); }); say(); });
+/* Business types */
+const K = [
+ {k:'store', t:'Medical store', d:'Fast counter billing, loose tablets and customer khata.', r:[['bill','Search, tap, take payment','Strips or loose tablets','₹184'],['file','Prescription asked when the law needs it','Schedule H and H1','Rx'],['khata','Khata with one-tap reminders','Oldest dues shown first','₹460']]},
+ {k:'hospital', t:'Hospital pharmacy', d:'Ward indents, OPD billing and a central store.', r:[['requests','ICU needs 3 medicines','Urgent indent, sorted by rack','Pick'],['stock','Batches chosen for you','Earliest expiry goes out first','FEFO'],['bill','OPD counter in the same place','Shares one live stock count','₹612']]},
+ {k:'wholesale', t:'Wholesaler', d:'Retailer orders, packing, dispatch and receivables.', r:[['requests','Green Cross Chemist','Order on Route 2, ready to pack','New'],['wholesale','Dispatch creates the bill','And adds it to receivables','₹2.4 L'],['khata','See who is over 60 days late','Collect before you ship more','Dues']]}];
+el('kt').innerHTML = K.map((x, i) => `<button type="button" role="tab" id="t${i}" aria-controls="scene" aria-selected="${!i}" tabindex="${i ? -1 : 0}"><b>${x.t}</b><span>${x.d}</span></button>`).join('');
+const show = (i, f) => { const x = K[i]; [...el('kt').children].forEach((b, j) => { b.setAttribute('aria-selected', i === j); b.tabIndex = i === j ? 0 : -1; if (f && i === j) b.focus(); }); el('scene').setAttribute('aria-labelledby', 't' + i);
+  el('scene').innerHTML = x.r.map(([a, b, c, d]) => `<div class="r">${ic(a, 26)}<span><b>${b}</b><small>${c}</small></span><em>${d}</em></div>`).join('') + `<a class="btn pri" href="app.html#${x.k}/today">Open the ${x.t.toLowerCase()} demo</a>`;
+  if (!calm.matches && f !== null) [...el('scene').children].forEach((e, j) => e.animate([{opacity:0, transform:'translateY(16px)'}, {opacity:1, transform:'none'}], {duration:420, delay:j * 45, easing:'cubic-bezier(.22,1,.36,1)', fill:'backwards'})); };
+el('kt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show([...el('kt').children].indexOf(b)); });
+el('kt').addEventListener('keydown', e => { const d = {ArrowDown:1, ArrowRight:1, ArrowUp:-1, ArrowLeft:-1}[e.key]; if (!d) return; e.preventDefault(); const c = [...el('kt').children].findIndex(b => b.getAttribute('aria-selected') === 'true'); show((c + d + 3) % 3, true); });
+show(0, null);
+/* Expiry picture, sample heights in % */
+const H = [[9, 5], [12, 7, 10], [18, 9], [14, 10, 6], [22, 8], [16, 13, 9], [20, 15], [26, 12, 8], [19, 16, 9], [28, 14], [24, 17, 12], [30, 20, 11]], now = new Date();
+el('exp').innerHTML = H.map((c, i) => `<div class="${i < 1 ? 'n' : i < 3 ? 's' : ''}">${c.map(h => `<i style="height:calc(${h / 64} * clamp(200px,25vw,320px))"></i>`).join('')}</div>`).join('');
+el('mon').innerHTML = H.map((_, i) => `<span>${new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleDateString('en-IN', {month:'short'})}</span>`).join('');
+el('dl').innerHTML = [['bill','Billing','Find by name, salt or rack. Split a strip. GST is worked out from the MRP.'],['stock','Batches','Every sale leaves from the batch that expires first, without anyone checking.'],['buy','Purchases','Reorder lists build themselves from what sells. Receive with batch and expiry.'],['khata','Credit','Dues by age, part payments and a reminder message ready to send.'],['file','Schedule H1 register','Patient, prescriber and quantity are recorded while you bill.'],['reports','GST and reports','GSTR-1 sections, HSN summary and stock value, ready to download.']].map(([i, t, d]) => `<div>${ic(i, 30)}<h3>${t}</h3><p>${d}</p></div>`).join('');
+}</script>
+</body>
+</html>
