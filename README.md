@@ -18,7 +18,8 @@ Open `index.html` in Chrome, Safari or Edge. It needs no installation and works 
 6. In **Purchases**, open **Invoices** and match the one where the supplier charged too much.
 7. In **Stores**, send stock from the warehouse to a shop and receive it with one pack short.
 8. In **Registers**, see the Schedule H, H1 and X registers and the GST tax ledger.
-9. Press Cmd+K (Ctrl+K on Windows) to search everything.
+9. In **Stock**, choose **Add medicine** and save one. It can be billed, scanned and transferred right away.
+10. Press Cmd+K (Ctrl+K on Windows) to search everything.
 
 ## Terms used in India
 
