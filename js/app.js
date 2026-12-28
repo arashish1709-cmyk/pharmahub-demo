@@ -139,7 +139,7 @@ const suggestions = () => S.meds.filter(m => isLow(m) && !S.pos.some(p => p.st !
 function buySuggest() {
   const s = suggestions(); if (!s.length) return `<section class="card">${nil('check', 'Nothing to order', 'Every medicine is above its reorder level or already on order.', '<button class="btn" type="button" data-a="buytab" data-v="orders">See orders</button>')}</section>`;
   return SUPPLIERS.map(sup => { const l = s.filter(x => x.m.sup === sup); if (!l.length) return ''; const t = l.reduce((a, x) => a + x.q * x.m.cost, 0);
-    return `<section class="card"><header><div><h2>${sup}</h2><p class="muted">Enough for about 36 days at the current pace</p></div><button class="btn pri" type="button" data-a="order" data-v="${sup}">Order ${inrS(t)}</button></header><div class="rows">${l.map(x => row('med', x.m.id, glyph(x.m), esc(x.m.name), `${qty(x.m, avail(x.m))} left, sells ${nf0.format(x.m.sold)} a month`, `+ ${nf0.format(x.q)}`)).join('')}</div></section>`; }).join('');
+    return `<section class="card"><header><div><h2>${sup}</h2><p class="muted">Enough for about 36 days at the current pace</p></div><div class="acts"><button class="btn" type="button" data-a="pickfor" data-v="${sup}">Change supplier</button><button class="btn pri" type="button" data-a="order" data-v="${sup}">Order ${inrS(t)}</button></div></header><div class="rows">${l.map(x => row('med', x.m.id, glyph(x.m), esc(x.m.name), `${qty(x.m, avail(x.m))} left, sells ${nf0.format(x.m.sold)} a month`, `+ ${nf0.format(x.q)}`)).join('')}</div></section>`; }).join('');
 }
 const poVal = p => (p.recv || p.lines).reduce((a, [id, q]) => a + q * med(id).cost, 0);
 function buyOrders() { return `<section class="card"><div class="rows">${S.pos.map(p => row(p.st === 'Received' ? 'po' : 'receive', p.no, `<span class="dot">${ic('buy')}</span>`, esc(p.sup), `Order ${p.no}, ${fDate(p.d)}, ${plural(p.lines.length, 'medicine')}`, inrS(poVal(p)), `<span class="tag ${p.st === 'Received' ? 'ok' : p.st === 'Sent' ? '' : 'amber'}">${p.st}</span>`)).join('')}</div></section>`; }
@@ -284,11 +284,12 @@ const A = {
   receipt:d => { const b = S.bills.find(x => x.no === +d.id); sheet(`Bill ${b.no}`, `${esc(b.who)}, ${when(b.t)}`, receiptHTML(b), `<button class="btn" type="button" data-a="print">${ic('print')}Print</button>`); },
   return:d => { keep(); ret(+d.id, d.v); draw(true); toast('Marked for return to supplier', true); }, returnall:() => { keep(); expiring(-1).forEach(x => ret(x.m.id, x.b.no)); draw(true); toast('Expired stock marked for return', true); },
   order:d => { keep(); const l = suggestions().filter(x => x.m.sup === d.v).map(x => [x.m.id, x.q]); S.pos.unshift({no:S.nextPo++, sup:d.v, d:iso(NOW), st:'Sent', lines:l}); draw(true); toast(`Order created for ${d.v}`, true); },
-  ordermed:d => { keep(); const m = med(+d.id); S.pos.unshift({no:S.nextPo++, sup:m.sup, d:iso(NOW), st:'Sent', lines:[[m.id, Math.max(m.min, Math.round(m.sold / 2))]]}); shut(); draw(true); toast(`${m.name} ordered from ${m.sup}`, true); },
+  ordermed:d => { const m = med(+d.id); pickSup([[m.id, Math.max(m.min, Math.round(m.sold / 2), 1)]], m.sup); },
+  pickfor:d => pickSup(suggestions().filter(x => x.m.sup === d.v).map(x => [x.m.id, x.q]), d.v),
   grn:d => {
     const p = S.pos.find(x => x.no == d.id), rows = p.lines.map(([id], i) => ({id, q:Number($('#rq' + i).value), b:$('#rb' + i).value.trim(), e:$('#re' + i).value})), bad = rows.find(r => !Number.isInteger(r.q) || r.q < 0 || !r.b || !/^\d{4}-\d\d$/.test(r.e));
     if (bad) { $('#rerr').textContent = `Check quantity, batch and expiry for ${med(bad.id).name}.`; return; }
-    keep(); rows.forEach(r => { const [y, mo] = r.e.split('-').map(Number), m = med(r.id); if (r.q) { addBatch(m.batches, {no:r.b, exp:iso(new Date(y, mo, 0)), units:r.q * m.pack}); logMove(m, r.b, r.q * m.pack, 'Received', `Order ${p.no}`, p.sup); } }); p.recv = rows.map(r => [r.id, r.q]); p.st = 'Received'; billFrom(p); shut(); draw(true); toast('Added to stock. The invoice is ready to match.', true);
+    keep(); rows.forEach(r => { const [y, mo] = r.e.split('-').map(Number), m = med(r.id); if (r.q) { addBatch(m.batches, {no:r.b, exp:iso(new Date(y, mo, 0)), units:r.q * m.pack, sup:p.sup}); logMove(m, r.b, r.q * m.pack, 'Received', `Order ${p.no}`, p.sup); } }); p.recv = rows.map(r => [r.id, r.q]); p.st = 'Received'; billFrom(p); shut(); draw(true); toast('Added to stock. The invoice is ready to match.', true);
   },
   settle:d => { const p = S.people[+d.id], v = Number($('#amt').value.replace(/[,₹\s]/g, '')); if (!(v > 0) || v > owed(p)) { $('#amterr').textContent = `Enter an amount from ₹1 to ${inr(owed(p))}.`; return; } keep(); let r = v; [2, 1, 0].forEach(i => { const x = Math.min(r, p.age[i]); p.age[i] -= x; r -= x; }); p.log.push({d:iso(NOW), t:'Payment received', amt:-v}); shut(); draw(true); toast(`${inr(v)} recorded from ${p.name}`, true); },
   remind:async d => { const p = S.people[+d.id], t = `Namaste ${p.name}, ${inr(owed(p))} is due on your account at ${M.name}. Please pay when convenient. Thank you.`; try { await navigator.clipboard.writeText(t); shut(); toast('Reminder copied'); } catch { $('#amterr').textContent = t; } },
@@ -308,7 +309,7 @@ const A = {
   palette:openPal, palgo:d => runPal(+d.n)
 };
 const saveRx = () => { if ($('#rxdoc')) { ui.rxDoc = $('#rxdoc').value; ui.rxPat = $('#rxpat').value; ui.rxAddr = $('#rxaddr')?.value ?? ui.rxAddr; ui.rxPad = $('#rxpad')?.value ?? ui.rxPad; ui.rxDup = $('#rxdup')?.checked ?? ui.rxDup; } const k = $('#khatawho'); if (k) S.cart.who = k.value === '' ? null : +k.value; };
-function ret(id, no) { const m = med(id), b = m.batches.find(x => x.no === no); S.returned.push({sup:m.sup, val:b.units * m.cost / m.pack, d:iso(NOW), no}); logMove(m, no, -b.units, 'Returned', 'To supplier', m.sup); m.batches = m.batches.filter(x => x !== b); }
+function ret(id, no) { const m = med(id), b = m.batches.find(x => x.no === no), sup = b.sup || m.sup; S.returned.push({sup, val:b.units * m.cost / m.pack, d:iso(NOW), no}); logMove(m, no, -b.units, 'Returned', 'To supplier', sup); m.batches = m.batches.filter(x => x !== b); }
 
 /* ---------- Search anything ---------- */
 const pal = $('#pal'); let palL = [];

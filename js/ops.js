@@ -141,6 +141,16 @@ function invSheet(no) {
   <dl class="figs" style="grid-template-columns:repeat(2,1fr)"><div><dt>Invoice, GST included</dt><dd>${inr(v.amt)}</dd></div><div><dt>${x.diff > 0 ? 'You should pay' : 'GST credit'}</dt><dd>${inr(x.diff > 0 ? v.amt - x.diff : taxIn(v.amt))}</dd></div></dl>`,
   x.diff > 0 ? `<button class="btn" type="button" data-a="okinv" data-id="${v.no}" data-v="0">Accept as billed</button><button class="btn pri" type="button" data-a="okinv" data-id="${v.no}" data-v="${x.diff}">Debit note ${inr(x.diff)}</button>` : `<button class="btn pri big" type="button" data-a="okinv" data-id="${v.no}" data-v="0">Approve invoice</button>`);
 }
+/* Ordering: nothing is sent until a supplier is chosen */
+function pickSup(lines, usual) { ui.ord = {lines, usual, sup:null}; supPick(); }
+function supPick() {
+  const o = ui.ord, one = o.lines.length === 1, m = med(o.lines[0][0]), val = o.lines.reduce((a, [id, q]) => a + q * med(id).cost, 0);
+  sheet('Choose a supplier', one ? `For ${esc(m.name)}` : `For ${plural(o.lines.length, 'medicine')}`, `<div class="shops" role="group" aria-label="Suppliers">${SUPPLIERS.map((s, i) => { const due = account(s).bal; return `<button class="press" type="button" data-a="ordsup" data-id="${i}" aria-pressed="${s === o.sup}"><span class="dot">${ic(s === o.sup ? 'check' : 'buy')}</span><span><b>${esc(s)}</b><small>${s === o.usual ? 'Usual supplier. ' : ''}${due > 0 ? `You owe ${inrS(due)}` : 'Nothing due'}</small></span></button>`; }).join('')}</div>
+  ${one ? `<label class="f">Packs to order<input id="ordq" inputmode="numeric" autocomplete="off" value="${esc(String(o.q ?? o.lines[0][1]))}"></label>` : `<div><h3>Medicines</h3><div class="rows">${o.lines.map(([id, q]) => `<div>${glyph(med(id))}<span class="g"><b>${esc(med(id).name)}</b></span><span class="r num">+ ${nf0.format(q)}</span></div>`).join('')}</div></div><p class="muted">Worth ${inr(val)} at your usual rates.</p>`}
+  ${o.sup && o.sup !== o.usual ? `<label class="tick"><input type="checkbox" id="ordusual" ${o.keep ? 'checked' : ''}><span>Make this the usual supplier<small>Next time ${one ? 'this medicine is' : 'these medicines are'} suggested under ${esc(o.sup)}</small></span></label>` : ''}<p class="err" id="orderr" role="alert"></p>`,
+  `<button class="btn pri big" type="button" data-a="sendord" ${o.sup ? '' : 'disabled'}>${o.sup ? 'Send order' : 'Choose a supplier first'}</button>`);
+}
+const ordKeep = () => { const o = ui.ord; if ($('#ordq')) o.q = $('#ordq').value; if ($('#ordusual')) o.keep = $('#ordusual').checked; };
 /* Supplier account: invoices add, debit notes, returns and payments take away */
 function account(sup) {
   const l = [...S.inv.filter(v => v.sup === sup && v.st === 'Approved').flatMap(v => [{d:v.d, t:`Invoice ${v.no}`, a:v.amt}, ...(v.dn ? [{d:iso(NOW), t:`Debit note, ${v.no}`, a:-v.dn}] : [])]), ...S.returned.filter(x => x.sup === sup).map(x => ({d:x.d, t:`Return, batch ${x.no}`, a:-Math.round(x.val)})), ...S.pays.filter(x => x.sup === sup).map(x => ({d:x.d, t:'Payment', a:-x.amt}))].sort((a, b) => a.d < b.d ? -1 : 1);
@@ -237,6 +247,12 @@ function opsNeeds() {
 /* ---------- Actions ---------- */
 const packsIn = v => { const n = Number(String(v).replace(/[,\s]/g, '')); return Number.isInteger(n) && n >= 0 ? n : NaN; };
 Object.assign(A, {
+  ordsup:d => { ordKeep(); ui.ord.sup = SUPPLIERS[+d.id]; supPick(); $(`#sheet [data-a=ordsup][data-id="${d.id}"]`).focus({preventScroll:true}); },
+  sendord:() => {
+    ordKeep(); const o = ui.ord, one = o.lines.length === 1; if (!o.sup) return; if (one) { const q = packsIn(o.q); if (!(q > 0)) { $('#orderr').textContent = 'Enter how many packs to order.'; $('#ordq').focus(); return; } o.lines[0][1] = q; }
+    keep(); if (o.keep && o.sup !== o.usual) o.lines.forEach(([id]) => med(id).sup = o.sup); const name = one ? med(o.lines[0][0]).name : plural(o.lines.length, 'medicine');
+    S.pos.unshift({no:S.nextPo++, sup:o.sup, d:iso(NOW), st:'Sent', lines:o.lines}); shut(); draw(true); toast(`${name} ordered from ${o.sup}`, true);
+  },
   newmed:d => medForm(null, {...(d.id ? {code:d.id} : {}), ...(d.v === 'typed' ? {name:ui.posQ.trim()} : {})}), editmed:d => medForm(+d.id), savemed:saveMed,
   scan:() => scanSheet(), scantry:d => onScan(d.v), camera, stk:d => { ui.stk = d.v; retab(d.v); }, batch:d => batchSheet(+d.id, d.v),
   inv:d => invSheet(d.id), toinv:() => { ui.buy = 'inv'; go('buy', true); }, sup:d => supSheet(+d.id),
