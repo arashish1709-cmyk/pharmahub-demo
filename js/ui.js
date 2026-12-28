@@ -28,7 +28,9 @@ const ICON = {
   wholesale:'<path d="M3 9 12 4l9 5v11H3z"/><path d="M7 20v-7h10v7M7 16.5h10"/>'
 };
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
-const LOGO = `<svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" style="fill:var(--accent)"/><g transform="rotate(-45 16 16)"><rect x="6" y="11" width="20" height="10" rx="5" fill="#fff"/><path d="M16 11h5a5 5 0 0 1 0 10h-5z" style="fill:var(--later)"/></g></svg>`;
+/* GreenMinds G and m in white, with the PharmaHub capsule in place of the leaf. Same drawing as logo.svg */
+const LOGO = `<svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="27" fill="#46b08d"/><g fill="#fff"><path d="M55.7 11.4A39 39 0 1 0 79.3 24.3L74.8 34.2A28.8 28.8 0 1 1 49.3 21.9Q57.6 17.6 55.7 11.4Z"/><path transform="rotate(-30 47.7 49.6)" d="M39.3 66.1C35.4 62 33.4 56.6 33.4 50.8C33.4 40.6 39.4 33.2 46.9 33.2C55.4 33.2 62 42 62 52.7C62 55.7 61.4 58.6 60.4 61C58.6 60.6 54.3 57.2 54.6 55.2C55.4 47.4 52 40.6 46.9 40.6C43.4 40.6 40.7 45 40.7 50.8C40.7 54 41.5 56.8 42.8 59.1C43.4 61 40.6 66 39.3 66.1Z"/></g><g transform="rotate(-38.3 69 32.6)"><rect x="54.5" y="26.6" width="29" height="12" rx="6" fill="#fff" stroke="#46b08d" stroke-width="5" paint-order="stroke"/><path d="M69 26.6H60.5a6 6 0 0 0 0 12H69z" fill="#bdebd8"/></g></svg>
+`;
 
 /* Each medicine is drawn in its own colour and form, so staff can recognise it at a glance */
 function glyph(m, s = 40) {
