@@ -239,3 +239,6 @@ td.off{color:var(--amber);font-weight:650}
 /* Long tab strips scroll sideways instead of squeezing */
 .chips .seg{max-width:none;flex:none}.chips .seg button{flex:none}
 .only-s{display:none}@media(max-width:760px){.only-s{display:block}}
+.three{display:grid;grid-template-columns:.7fr 1fr 1.3fr;gap:10px}label.f[hidden]{display:none}
+#sheet label.f{min-width:0}
+@media(max-width:760px){.head .acts{flex-wrap:wrap}}
