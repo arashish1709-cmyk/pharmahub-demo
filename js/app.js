@@ -63,7 +63,7 @@ const V = {
       data = cur.map((d, i) => ({v:d.total, l:days === 7 ? fDate(d.d, {weekday:'short'}) : i % 6 === 0 ? fDate(d.d) : '', t:fDate(d.d, {weekday:'short', day:'numeric', month:'short'}) + (i === cur.length - 1 ? ' so far' : '')}));
     }
     const ch = (total / prev - 1) * 100, cash = S.bills.filter(b => b.pay === 'Cash').reduce((a, b) => a + b.total, 0), todo = needs();
-    const fast = S.meds.map(m => ({m, left:avail(m) / m.pack / (m.sold / 30)})).sort((a, b) => a.left - b.left).slice(0, 5);
+    const fast = S.meds.filter(m => m.sold).map(m => ({m, left:avail(m) / m.pack / (m.sold / 30)})).sort((a, b) => a.left - b.left).slice(0, 5);
     return `<div class="wrap">${head(`Good evening, ${M.user}`, `${NOW.toLocaleDateString('en-IN', {weekday:'long', day:'numeric', month:'long'})}, ${M.place}`)}
     <section class="hero"><div>${seg('range', [['today', 'Today'], ['7', '7 days'], ['30', '30 days']], ui.range)}<h2>${S.mode === 'hospital' ? 'OPD sales' : 'Sales'}</h2><p class="big" data-glide="${total}">${inr(total)}</p><p class="delta ${ch < 0 ? 'down' : ''}">${ch < 0 ? 'Down' : 'Up'} ${Math.abs(ch).toFixed(0)}% on ${cmp}</p>
       <dl class="trio"><div><dt>Bills</dt><dd>${nf0.format(n)}</dd></div><div><dt>Average bill</dt><dd>${inr(total / n)}</dd></div><div><dt>Cash today</dt><dd>${inr(cash)}</dd></div></dl></div>${bars(data, 'Sales over time')}</section>
@@ -82,7 +82,7 @@ const V = {
   stock() {
     const f = {all:S.meds.length, low:S.meds.filter(isLow).length, soon:S.meds.filter(m => m.batches.some(b => b.units && daysTo(b.exp) <= 90)).length, H1:S.meds.filter(m => m.sch === 'H1').length};
     const val = S.meds.reduce((a, m) => a + m.batches.reduce((x, b) => x + b.units, 0) * m.cost / m.pack, 0);
-    return `<div class="wrap">${head('Stock', `${plural(S.meds.length, 'medicine')}, worth ${inrS(val)} at cost`, `<div class="acts"><button class="btn" type="button" data-a="scan">${ic('scan')}Scan</button><button class="btn" type="button" data-a="go" data-v="buy">${ic('buy')}Reorder</button></div>`)}
+    return `<div class="wrap">${head('Stock', `${plural(S.meds.length, 'medicine')}, worth ${inrS(val)} at cost`, `<div class="acts"><button class="btn" type="button" data-a="scan">${ic('scan')}Scan</button><button class="btn" type="button" data-a="go" data-v="buy">${ic('buy')}Reorder</button><button class="btn pri" type="button" data-a="newmed">${ic('plus')}Add medicine</button></div>`)}
     <div class="chips">${seg('stk', [['meds', 'Medicines'], ['batch', 'Batches'], ['moves', 'Movements']], ui.stk)}</div>
     <label class="field">${ic('search')}<span class="sr">Filter stock</span><input id="stockq" type="search" placeholder="Name, salt, batch, rack or barcode" autocomplete="off" value="${esc(ui.stockQ)}"></label>
     <div class="chips" role="group" aria-label="Filter" ${ui.stk === 'meds' ? '' : 'hidden'}>${[['all', 'All'], ['low', 'Low stock'], ['soon', 'Expiring in 90 days'], ['H1', 'Schedule H1']].map(([k, l]) => `<button class="chip press" type="button" data-a="stockf" data-v="${k}" aria-pressed="${ui.stockF === k}">${l}<span>${f[k]}</span></button>`).join('')}</div>
@@ -131,7 +131,7 @@ function needs() {
 function stockList() {
   if (ui.stk !== 'meds') return ui.stk === 'batch' ? batchList() : moveList();
   const q = ui.stockQ.trim().toLowerCase(), F = {all:() => 1, low:isLow, soon:m => m.batches.some(b => b.units && daysTo(b.exp) <= 90), H1:m => m.sch === 'H1'}[ui.stockF];
-  const l = S.meds.filter(m => F(m) && (!q || [m.name, m.mol, m.rack, m.cat, ean(m.id), ...m.batches.map(b => b.no)].join(' ').toLowerCase().includes(q)));
+  const l = S.meds.filter(m => F(m) && (!q || [m.name, m.mol, m.rack, m.cat, ean(m.id), ...m.batches.map(b => b.no)].join(' ').toLowerCase().includes(q))).sort((a, b) => (b.added || 0) - (a.added || 0));
   if (!l.length) return nil('search', 'No match', 'Try a salt name, a rack or a batch number.', '<button class="btn" type="button" data-a="stockclear">Clear filters</button>');
   return `<div class="tbl"><table><thead><tr><th>Medicine</th><th class="hide-s">Rack</th><th>In stock</th><th class="hide-s">Next expiry</th><th class="n">${S.mode === 'wholesale' ? 'Trade rate' : 'MRP'}</th></tr></thead><tbody>${l.map(m => { const b = live(m)[0], p = packs(m); return `<tr data-a="med" data-id="${m.id}" tabindex="0"><td><span class="who">${glyph(m)}<span><b>${esc(m.name)}</b><small>${esc(m.cat)}</small></span></span></td><td class="hide-s">${m.rack}</td><td><span class="num">${qty(m, avail(m))}</span><div class="lvl ${isLow(m) ? 'low' : ''}"><i style="width:${Math.min(100, p / (m.min * 3) * 100)}%"></i></div></td><td class="hide-s">${b ? fExp(b.exp) : '–'} ${b ? expTag(daysTo(b.exp)) : ''}</td><td class="n">${inr2(m.price)}</td></tr>`; }).join('')}</tbody></table></div>`;
 }
@@ -171,9 +171,9 @@ const repGo = {'Business overview':'today','Sales analytics':'sales','Daily, mon
 function repAll() { return `<section class="card"><p class="muted" style="margin-bottom:18px">All reports from your current app, in four groups instead of one long menu. The ones with an arrow open in this demo.</p><div class="rep">${Object.entries(REPORT_LIST).map(([g, l]) => `<section><h3>${g}</h3>${l.map(x => { const on = x.endsWith('*'), n = x.replace('*', ''); return `<button type="button" class="${on ? '' : 'off'}" data-a="openrep" data-v="${n}" data-on="${on ? 1 : ''}">${n}${on ? ic('right', 16) : ''}</button>`; }).join('')}</section>`).join('')}</div></section>`; }
 
 /* ---------- Billing ---------- */
-const posList = () => { const q = ui.posQ.trim().toLowerCase(); return S.meds.filter(m => !q || [m.name, m.mol, m.rack].join(' ').toLowerCase().includes(q)).sort((a, b) => q ? (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.sold - a.sold : b.sold - a.sold).slice(0, 24); };
+const posList = () => { const q = ui.posQ.trim().toLowerCase(); return S.meds.filter(m => !q || [m.name, m.mol, m.rack].join(' ').toLowerCase().includes(q)).sort((a, b) => q ? (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.sold - a.sold : (b.added || 0) - (a.added || 0) || b.sold - a.sold).slice(0, 24); };
 function tiles() {
-  const l = posList(); if (!l.length) return `<div style="grid-column:1/-1">${nil('search', 'No medicine found', 'Check the spelling, or search by salt.')}</div>`;
+  const l = posList(); if (!l.length) return `<div style="grid-column:1/-1">${nil('search', 'No medicine found', 'Check the spelling, or search by salt.', '<button class="btn" type="button" data-a="newmed" data-v="typed">Add as a new medicine</button>')}</div>`;
   return l.map((m, i) => { const a = avail(m); return `<button class="tile press ${ui.posQ && i === ui.cur ? 'cur' : ''}" type="button" data-a="add" data-id="${m.id}" ${a ? '' : 'disabled'}>${glyph(m, 44)}<b>${esc(m.name)}</b><span class="f"><span>${m.rack} · ${a ? qty(m, Math.floor(a / m.pack) * m.pack || a) : 'Out of stock'}</span><strong class="num">₹${m.price}</strong></span></button>`; }).join('');
 }
 function billHTML(sheet) {
@@ -233,11 +233,11 @@ let tt; function toast(msg, undo) { const t = $('#toast'); $('span', t).textCont
 const keep = () => snap = structuredClone(S);
 
 function medSheet(id) {
-  const m = med(id), l = live(m), a = avail(m), left = Math.floor(a / m.pack / (m.sold / 30)), onOrder = S.pos.some(p => p.st !== 'Received' && p.lines.some(([x]) => x === m.id));
+  const m = med(id), l = live(m), a = avail(m), left = m.sold ? Math.floor(a / m.pack / (m.sold / 30)) : null, onOrder = S.pos.some(p => p.st !== 'Received' && p.lines.some(([x]) => x === m.id));
   sheet(esc(m.name), esc(m.mol), `<div class="center" style="padding:8px 0">${hasLoose(m) ? strip(m, l[0] ? (l[0].units % m.pack || m.pack) : 0, {size:m.pack > 15 || m.pack === 14 ? 32 : 42}) : glyph(m, 130)}${hasLoose(m) && l[0] ? `<p class="muted">${l[0].units % m.pack ? 'The open strip on the shelf' : 'Next strip to sell'}, batch ${l[0].no}</p>` : ''}<div class="chips">${schTag(m)}<span class="tag">Rack ${m.rack}</span><span class="tag">HSN ${m.hsn}, GST 5%</span></div></div>
-  <dl class="figs" style="grid-template-columns:repeat(3,1fr)"><div><dt>In stock</dt><dd>${nf0.format(Math.floor(a / m.pack))}<small>${a % m.pack ? `and ${a % m.pack} loose` : unit(m)}</small></dd></div><div><dt>Will last</dt><dd>${left}<small>days</small></dd></div><div><dt>${S.mode === 'wholesale' ? 'Trade rate' : 'MRP'}</dt><dd>₹${m.price}<small>margin ${Math.round((1 - m.cost / m.price) * 100)}%</small></dd></div></dl>
+  <dl class="figs" style="grid-template-columns:repeat(3,1fr)"><div><dt>In stock</dt><dd>${nf0.format(Math.floor(a / m.pack))}<small>${a % m.pack ? `and ${a % m.pack} loose` : unit(m)}</small></dd></div><div><dt>Will last</dt><dd>${left ?? 'New'}<small>${left == null ? 'no sales yet' : 'days'}</small></dd></div><div><dt>${S.mode === 'wholesale' ? 'Trade rate' : 'MRP'}</dt><dd>₹${m.price}<small>margin ${Math.round((1 - m.cost / m.price) * 100)}%</small></dd></div></dl>
   <div><h3>Batches</h3><div class="rows">${[...m.batches].filter(b => b.units).sort((x, y) => x.exp < y.exp ? -1 : 1).map(b => `<button type="button" data-a="batch" data-id="${m.id}" data-v="${esc(b.no)}"><span class="g"><b>${esc(b.no)}</b><small>Expires ${fDate(b.exp, {day:'numeric', month:'short', year:'numeric'})}</small></span>${expTag(daysTo(b.exp))}<span class="r num">${qty(m, b.units)}</span></button>`).join('') || '<p class="muted">No stock left.</p>'}</div></div><div><h3>Barcode</h3><div class="code">${barcode(ean(m.id))}</div></div>`,
-  `<button class="btn" type="button" data-a="ordermed" data-id="${m.id}" ${onOrder ? 'disabled' : ''}>${onOrder ? 'On order' : 'Order more'}</button>${M.nav.includes('bill') ? `<button class="btn pri" type="button" data-a="billmed" data-id="${m.id}" ${a ? '' : 'disabled'}>Add to bill</button>` : ''}`);
+  `<button class="btn" type="button" data-a="editmed" data-id="${m.id}">Edit</button><button class="btn" type="button" data-a="ordermed" data-id="${m.id}" ${onOrder ? 'disabled' : ''}>${onOrder ? 'On order' : 'Order more'}</button>${M.nav.includes('bill') ? `<button class="btn pri" type="button" data-a="billmed" data-id="${m.id}" ${a ? '' : 'disabled'}>Add to bill</button>` : ''}`);
 }
 function personSheet(id) {
   const p = S.people[id], o = owed(p);
@@ -314,7 +314,7 @@ function ret(id, no) { const m = med(id), b = m.batches.find(x => x.no === no); 
 const pal = $('#pal'); let palL = [];
 function palList() {
   const q = ui.palQ.trim().toLowerCase(), hit = s => s.toLowerCase().includes(q);
-  const go_ = M.nav.map(v => ({t:vname(v), s:'Go to', i:ic(v), f:() => go(v)})), acts = [{t:'Scan a barcode', s:'Action', i:ic('scan'), f:() => scanSheet()}, {t:'New store transfer', s:'Action', i:ic('stores'), f:() => A.newtr({})}, {t:'Switch business type', s:'Action', i:ic('store'), f:A.switcher}, {t:'Appearance and settings', s:'Action', i:ic('gear'), f:A.settings}];
+  const go_ = M.nav.map(v => ({t:vname(v), s:'Go to', i:ic(v), f:() => go(v)})), acts = [{t:'Add a new medicine', s:'Action', i:ic('plus'), f:() => medForm()}, {t:'Scan a barcode', s:'Action', i:ic('scan'), f:() => scanSheet()}, {t:'New store transfer', s:'Action', i:ic('stores'), f:() => A.newtr({})}, {t:'Switch business type', s:'Action', i:ic('store'), f:A.switcher}, {t:'Appearance and settings', s:'Action', i:ic('gear'), f:A.settings}];
   if (!q) return [...go_, ...acts];
   return [...S.meds.filter(m => hit(m.name + m.mol)).slice(0, 7).map(m => ({t:m.name, s:qty(m, avail(m)), i:glyph(m, 30), f:() => medSheet(m.id)})), ...(q.length > 2 ? S.meds.flatMap(m => m.batches.filter(b => b.units && b.no.toLowerCase().startsWith(q)).map(b => ({t:`Batch ${b.no}, ${m.name}`, s:`Expires ${fExp(b.exp)}`, i:glyph(m, 30), f:() => batchSheet(m.id, b.no)}))).slice(0, 4) : []), ...go_.filter(x => hit(x.t)), ...S.people.filter(p => M.nav.includes('khata') && hit(p.name)).map(p => ({t:p.name, s:`Owes ${inr(owed(p))}`, i:ic('user'), f:() => personSheet(p.id)})), ...S.bills.filter(b => String(b.no).startsWith(q) || (q.length > 2 && hit(b.who))).slice(-5).map(b => ({t:`Bill ${b.no}, ${b.who}`, s:inr(b.total), i:ic('bill'), f:() => A.receipt({id:b.no})})), ...Object.values(REPORT_LIST).flat().filter(hit).slice(0, 5).map(r => ({t:r.replace('*', ''), s:'Report', i:ic('reports'), f:() => A.openrep({v:r.replace('*', ''), on:r.endsWith('*')})})), ...acts.filter(x => hit(x.t))].slice(0, 14);
 }

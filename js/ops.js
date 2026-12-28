@@ -6,7 +6,9 @@ const hm = t => when(t), stamp = x => `${x.d === iso(NOW) ? 'Today' : fDate(x.d)
 
 /* ---------- Barcodes ----------
    Sample codes start with 29, the range GS1 leaves for in-store use, so they can never be a real product. */
-const ean = id => { const s = '2900000' + String(10101 + id).padStart(5, '0'), t = [...s].reduce((a, c, i) => a + c * (i % 2 ? 3 : 1), 0); return s + (10 - t % 10) % 10; };
+const ean = id => S.meds[id]?.code || inStore(id);
+const checkDigit = s => String((10 - [...s].reduce((a, c, i) => a + c * (i % 2 ? 3 : 1), 0) % 10) % 10);
+const inStore = id => { const s = '2900000' + String(10101 + id).padStart(5, '0'); return s + checkDigit(s); };
 const gs1 = (id, b) => `(01)0${ean(id)}(17)${b.exp.slice(2).replace(/-/g, '')}(10)${b.no}`;
 function barcode(code) {
   const L = ['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'], R = L.map(x => [...x].map(c => 1 - c).join('')), G = R.map(x => [...x].reverse().join('')), d = [...code].map(Number);
@@ -19,12 +21,12 @@ function readCode(raw) {
   const s = String(raw).trim().replace(/^\](d2|C1|Q3|E0)/, '').replace(/\x1d/g, ''), g = s.match(/^\(?01\)?0?(\d{13})\(?17\)?(\d{6})\(?10\)?([\w-]+)$/), n = g ? g[1] : /^\d{13}$/.test(s) ? s : null;
   return n && {m:S.meds.find(m => ean(m.id) === n), exp:g ? `20${g[2].slice(0, 2)}-${g[2].slice(2, 4)}-${g[2].slice(4)}` : '', no:g ? g[3] : ''};
 }
-const isCode = s => !!readCode(s);
+const isCode = s => !!readCode(s), readNo = raw => String(raw).replace(/^\(?01\)?0?(?=\d{13})/, '').match(/\d{13}/)?.[0] || '';
 /* On the billing screen a scan adds to the bill. Anywhere else it opens the medicine or batch. */
 function onScan(raw) {
   const r = readCode(raw), say = (t, bad) => { const e = $('#scanmsg'); if (e && dlg.open) { e.textContent = t; e.className = bad ? 'scanmsg bad' : 'scanmsg'; } else toast(t); };
   if (!r) return say('That is not a barcode this demo can read.', true);
-  if (!r.m) return say('No medicine in this shop has that barcode.', true);
+  if (!r.m) { if (dlg.open && $('#scanmsg')) { say('No medicine here has that barcode. ', true); $('#scanmsg').insertAdjacentHTML('beforeend', `<button class="link" type="button" data-a="newmed" data-id="${readNo(raw)}">Add it</button>`); } else if (view === 'stock') medForm(null, {code:readNo(raw)}); else say('No medicine here has that barcode.', true); return; }
   const m = r.m;
   if (view !== 'bill') { if (r.no && S.meds[m.id].batches.some(b => b.no === r.no)) batchSheet(m.id, r.no); else medSheet(m.id); return; }
   if (r.exp && daysTo(r.exp) < 0) return say(`Stop. Batch ${r.no} of ${m.name} has expired. Not added.`, true);
@@ -56,6 +58,45 @@ document.addEventListener('keydown', e => {
   if (/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey) return; const now = performance.now(); if (now - wedgeAt > 80) wedge = ''; wedgeAt = now;
   if (e.key === 'Enter') { if (wedge.length > 11 && isCode(wedge)) { e.preventDefault(); e.stopImmediatePropagation(); onScan(wedge); } wedge = ''; } else if (e.key.length === 1) wedge += e.key;
 }, true);
+
+/* ---------- Add or edit a medicine ---------- */
+const FORMS = [['tab', 'Tablet'], ['cap', 'Capsule'], ['syr', 'Syrup or liquid'], ['inj', 'Injection'], ['tube', 'Cream or gel'], ['pkt', 'Sachet or pack']], FORMC = {tab:['#eef0ea', '#eef0ea'], cap:['#5aa98c', '#f3f1e8'], syr:['#b8793a', '#f4f4f0'], inj:['#dfeaf2', '#5b86a8'], tube:['#6fb3a0', '#f6f6f6'], pkt:['#8fb7d9', '#f6f6f6']};
+const pairs = l => l.map((x, i) => i % 2 ? '' : l[i + 1] ? `<div class="two">${x}${l[i + 1]}</div>` : x).join('');
+const stripForm = f => f === 'tab' || f === 'cap', trade = () => S.mode === 'wholesale';
+function medForm(id = null, pre = {}) {
+  const m = id == null ? null : med(id), v = m ? {...m, code:m.code || ''} : {name:'', mol:'', form:'tab', pack:10, sch:'OTC', cat:'Pain & fever', rack:'', mrp:'', price:'', cost:'', min:10, sup:SUPPLIERS[0], code:'', ...pre};
+  const F = (k, l, attr = '', val = v[k]) => `<label class="f" id="fm-${k}">${l}<input id="m-${k}" autocomplete="off" value="${esc(String(val))}" ${attr}></label>`, P = (k, l, opts) => `<label class="f">${l}<select id="m-${k}">${opts.map(([a, b]) => opt(esc(a), esc(b), a === v[k])).join('')}</select></label>`, num = 'inputmode="decimal"', n2 = x => x === '' ? '' : Math.round(x * 100) / 100;
+  sheet(m ? 'Edit medicine' : 'Add medicine', 'GST 5%, HSN 3004', `${F('name', 'Name and strength', 'placeholder="Example: Cefadroxil 500 mg"')}${F('mol', 'Salt', 'placeholder="Example: Cefadroxil"')}
+  ${m ? '' : `<div class="two">${P('form', 'Type', FORMS)}${F('pack', 'Tablets in a strip', 'inputmode="numeric"')}</div>`}
+  <div class="two">${P('sch', 'Schedule', [['OTC', 'None (OTC)'], ['H', 'Schedule H'], ['H1', 'Schedule H1'], ['X', 'Schedule X']])}${P('cat', 'Category', [...new Set(S.meds.map(x => x.cat))].map(c => [c, c]))}</div>
+  ${pairs([F('mrp', 'MRP of one pack, ₹', num), trade() && F('price', 'Trade rate, ₹', num), F('cost', 'Purchase rate, ₹', num, n2(v.cost)), F('rack', 'Rack', 'placeholder="A1"'), F('min', 'Reorder below, packs', 'inputmode="numeric"'), P('sup', 'Supplier', SUPPLIERS.map(s => [s, s]))].filter(Boolean))}
+  ${F('code', 'Barcode on the pack', 'inputmode="numeric" placeholder="Scan it, or leave empty for a new one"')}
+  ${m ? '' : `<div><h3>Stock you have now</h3><p class="muted" style="margin-bottom:12px">Leave empty if none has arrived yet.</p><div class="three">${F('q', 'Packs', 'inputmode="numeric"', '')}${F('b', 'Batch', '', '')}${F('e', 'Expiry', 'type="month" placeholder="2028-06"', '')}</div></div>`}<p class="err" id="mederr" role="alert"></p>`,
+  `<button class="btn pri big" type="button" data-a="savemed" data-id="${m ? id : ''}">${m ? 'Save changes' : view === 'bill' ? 'Save and add to bill' : 'Save medicine'}</button>`);
+  if (innerWidth > 760) $('#m-name').focus();
+}
+function saveMed(d) {
+  const old = d.id === '' || d.id == null ? null : med(+d.id), g = k => ($('#m-' + k)?.value ?? '').trim(), n = k => { const s = g(k).replace(/[,₹\s]/g, ''); return s === '' ? NaN : Number(s); }, whole = x => Number.isInteger(x);
+  const name = g('name').replace(/\s+/g, ' '), form = old ? old.form : g('form'), pack = old ? old.pack : stripForm(form) ? n('pack') : 1, mrp = n('mrp'), price = trade() ? n('price') : mrp, cost = n('cost'), min = n('min'), q = g('q') === '' ? 0 : n('q'), exp = g('e'), no = g('b').toUpperCase(); let code = g('code').replace(/\s/g, ''); if (/^\d{12}$/.test(code)) code = '0' + code;
+  const twin = code && S.meds.find(m => m !== old && ean(m.id) === code), rate = trade() ? 'trade rate' : 'MRP';
+  const bad = [
+    ['name', !name, 'Enter the medicine’s name.'], ['name', S.meds.some(m => m !== old && m.name.toLowerCase() === name.toLowerCase()), `${name} is already in stock.`],
+    ['pack', !(whole(pack) && pack >= 1 && pack <= 100), 'Enter how many are in a strip, 1 to 100.'], ['mrp', !(mrp > 0), 'Enter the MRP.'], ['price', !(price > 0), 'Enter the trade rate.'], ['price', price > mrp, 'The trade rate cannot be above the MRP.'],
+    ['cost', !(cost > 0), 'Enter the purchase rate.'], ['cost', cost > price, `The purchase rate is above the ${rate}.`], ['rack', !g('rack'), 'Enter the rack, so staff can find it.'], ['min', !(whole(min) && min >= 0), 'Enter a whole number for the reorder level.'],
+    ['code', code && !(/^\d{13}$/.test(code) && checkDigit(code.slice(0, 12)) === code[12]), 'That barcode is not right. Check all 13 digits.'], ['code', twin, `${twin?.name} already has that barcode.`],
+    ['q', !(whole(q) && q >= 0), 'Enter whole packs.'], ['b', q && !no, 'Enter the batch number printed on the pack.'], ['q', !q && no, 'Enter how many packs of this batch you have.'],
+    ['e', q && !/^\d{4}-(0[1-9]|1[0-2])$/.test(exp), 'Enter the expiry month.'], ['e', q && exp < iso(NOW).slice(0, 7), 'This batch has already expired.']
+  ].find(x => x[1]);
+  document.querySelectorAll('#sheet label.bad').forEach(x => x.classList.remove('bad'));
+  if (bad) { $('#fm-' + bad[0]).classList.add('bad'); $('#mederr').textContent = bad[2]; $('#m-' + bad[0]).focus(); return; }
+  keep(); const v = {name, mol:g('mol') || name, sch:g('sch'), cat:g('cat'), rack:g('rack').toUpperCase(), mrp, price, cost, min, sup:g('sup'), code};
+  if (old) { Object.assign(old, v); shut(); draw(true); toast(`${name} updated`, true); return; }
+  const m = {id:S.meds.length, ...v, form, pack, sold:0, c1:FORMC[form][0], c2:FORMC[form][1], hsn:'3004', added:S.meds.length, batches:[]}; S.meds.push(m); S.sites.forEach(s => { if (!s.here) s.b[m.id] = []; });
+  if (q) { const [y, mo] = exp.split('-').map(Number); m.batches.push({no, exp:iso(new Date(y, mo, 0)), units:q * pack}); logMove(m, no, q * pack, 'Opening stock', 'New medicine', 'Stock entry'); }
+  shut(); if (view === 'bill') { ui.posQ = ''; draw(true); if (q) add(m.id); } else { Object.assign(ui, {stk:'meds', stockF:'all', stockQ:''}); if (view === 'stock') draw(true); else go('stock', true); }
+  toast(view === 'bill' && q ? `${name} saved and added to the bill` : `${name} added${q ? '' : '. Order it to bring in stock'}`, true);
+}
+document.addEventListener('change', e => { if (e.target.id !== 'm-form') return; const on = stripForm(e.target.value); $('#fm-pack').hidden = !on; $('#fm-pack').firstChild.textContent = e.target.value === 'cap' ? 'Capsules in a strip' : 'Tablets in a strip'; });
 
 /* ---------- Batches and movements ---------- */
 const addBatch = (list, b) => { const x = list.find(y => y.no === b.no); if (x) x.units += b.units; else list.push({...b}); };
@@ -196,6 +237,7 @@ function opsNeeds() {
 /* ---------- Actions ---------- */
 const packsIn = v => { const n = Number(String(v).replace(/[,\s]/g, '')); return Number.isInteger(n) && n >= 0 ? n : NaN; };
 Object.assign(A, {
+  newmed:d => medForm(null, {...(d.id ? {code:d.id} : {}), ...(d.v === 'typed' ? {name:ui.posQ.trim()} : {})}), editmed:d => medForm(+d.id), savemed:saveMed,
   scan:() => scanSheet(), scantry:d => onScan(d.v), camera, stk:d => { ui.stk = d.v; retab(d.v); }, batch:d => batchSheet(+d.id, d.v),
   inv:d => invSheet(d.id), toinv:() => { ui.buy = 'inv'; go('buy', true); }, sup:d => supSheet(+d.id),
   okinv:d => { keep(); const v = S.inv.find(x => x.no === d.id); v.st = 'Approved'; v.dn = +d.v; shut(); draw(true); toast(v.dn ? `Approved with a debit note for ${inr(v.dn)}` : 'Invoice approved', true); },
