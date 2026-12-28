@@ -211,3 +211,31 @@ label.f input:focus,label.f select:focus{outline:3px solid color-mix(in srgb,var
 .bill.insheet{background:none}
 @media print{body>*:not(#sheet){display:none!important}#sheet{position:static;box-shadow:none;width:80mm;transform:none}#sheet .sh,#sheet .sf,#sheet .noprint{display:none!important}.receipt{box-shadow:none}}
 @media(max-width:560px){.bars.dense button:nth-child(even) small{display:none}}
+
+/* Scanning, transfers and registers */
+.scanbtn{width:40px;height:40px;margin-right:-6px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--accent);flex:none}
+.acts{display:flex;gap:10px}
+.chips[hidden]{display:none}
+.field.in{box-shadow:inset 0 0 0 1px var(--line)}.field.in:focus-within{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 45%,transparent)}
+.scanmsg{color:var(--muted);font-size:14px;margin-top:-10px}.scanmsg.bad{color:var(--red);font-weight:550}
+#camv{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:18px;background:#000}
+.ean{width:104px;height:auto;border-radius:6px}.code .ean{width:210px}
+.rows .r small{font-weight:400}
+.figs dd.sm{font-size:20px}.figs.four{grid-template-columns:repeat(4,1fr);margin-bottom:10px}
+.lvl.wide{width:100%;margin:10px 0 12px}
+.inline{display:flex;align-items:flex-end;gap:10px}.inline .f{flex:1}.inline .btn{min-height:48px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note.good{background:var(--soft);color:var(--accent)}
+td.off{color:var(--amber);font-weight:650}
+.sb .tbl{margin:0 -22px;padding:0 22px}.tight table{font-size:13.5px}.tight th,.tight td{padding-right:9px}
+.after{display:flex;gap:10px;margin-top:16px}
+.got{display:grid;justify-items:end;gap:2px}.got input{width:84px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);text-align:right;padding:0 12px;font-size:16px}
+.tick{display:flex;gap:12px;align-items:center;font-size:14px;font-weight:550;min-height:44px}.tick input{width:24px;height:24px;accent-color:var(--accent);flex:none}.tick small{display:block;color:var(--muted);font-weight:400}.tick.bad{color:var(--red)}
+.track{display:grid;gap:0}.track li{position:relative;padding:0 0 18px 32px;color:var(--muted)}.track li:last-child{padding-bottom:0}.track b{display:block;font-weight:600;line-height:1.35}.track small{font-size:13px}
+.track li::before{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--sunk);box-shadow:inset 0 0 0 2px var(--line);z-index:1}
+.track li:not(:last-child)::after{content:"";position:absolute;left:9px;top:14px;bottom:-4px;width:2px;background:var(--line)}
+.track li.on{color:var(--ink)}.track li.on::before{background:var(--accent);box-shadow:none}.track li.on:has(+.on)::after{background:var(--accent)}
+@media(max-width:760px){.figs.four{grid-template-columns:repeat(2,1fr)}.grid4 table{min-width:560px}.head .acts .btn svg{display:none}.card>header{flex-wrap:wrap}.rows .tag{white-space:normal;text-align:center}}
+/* Long tab strips scroll sideways instead of squeezing */
+.chips .seg{max-width:none;flex:none}.chips .seg button{flex:none}
+.only-s{display:none}@media(max-width:760px){.only-s{display:block}}
