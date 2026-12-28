@@ -25,7 +25,10 @@ const ICON = {
   file:'<path d="M6 3.5h8L18.5 8v12.5H6z"/><path d="M14 3.5V8h4.5"/>', user:'<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/>',
   store:'<path d="M4 9.5 5.5 4h13L20 9.5M5 11v9h14v-9"/><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0M10 20v-5h4v5"/>',
   hospital:'<rect x="4" y="4" width="16" height="16.5" rx="2.5"/><path d="M12 7.5v6M9 10.5h6M9.5 20.5V17h5v3.5"/>',
-  wholesale:'<path d="M3 9 12 4l9 5v11H3z"/><path d="M7 20v-7h10v7M7 16.5h10"/>'
+  wholesale:'<path d="M3 9 12 4l9 5v11H3z"/><path d="M7 20v-7h10v7M7 16.5h10"/>',
+  stores:'<rect x="3.5" y="4" width="7" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="7" height="6.5" rx="1.8"/><path d="M14 7.2h3.2v3M10 16.8H6.8v-3"/>',
+  registers:'<path d="M12 3.5 19 6v5.6c0 4.2-2.8 7.4-7 8.9-4.2-1.5-7-4.7-7-8.9V6z"/><path d="m9 12 2.2 2.2L15.2 10"/>',
+  scan:'<path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M8 8.5v7M11 8.5v7M13.5 8.5v7M16.2 8.5v7"/>'
 };
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
 /* GreenMinds G and m in white, with the PharmaHub capsule in place of the leaf. Same drawing as logo.svg */
@@ -62,6 +65,7 @@ function placeThumbs(root = document, animate = false) {
     if (!animate) t.style.transition = 'none';
     t.style.width = on.offsetWidth + 'px'; t.style.transform = `translateX(${on.offsetLeft}px)`;
     if (!animate) { t.offsetWidth; t.style.transition = ''; }
+    const c = s.parentElement; if (c.classList.contains('chips') && c.scrollWidth > c.clientWidth) c.scrollTo({left:on.offsetLeft - (c.clientWidth - on.offsetWidth) / 2, behavior:animate ? 'smooth' : 'auto'});
   });
 }
 function segPick(btn) { btn.parentElement.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === btn)); placeThumbs(btn.closest('.seg').parentElement, true); }
