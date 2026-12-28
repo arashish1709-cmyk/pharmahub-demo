@@ -14,7 +14,11 @@ Open `index.html` in Chrome, Safari or Edge. It needs no installation and works 
 2. Choose **Try the working demo**, then **Billing**. Add a medicine, sell a few loose tablets and take payment.
 3. Open **Expiry** to see which stock runs out of date over the next 12 months.
 4. Click the shop name at the top left to switch between store, hospital and wholesaler.
-5. Press Cmd+K (Ctrl+K on Windows) to search everything.
+5. In **Billing**, tap the scan button and choose a sample pack. Try the expired one. The barcodes are made-up in-store codes.
+6. In **Purchases**, open **Invoices** and match the one where the supplier charged too much.
+7. In **Stores**, send stock from the warehouse to a shop and receive it with one pack short.
+8. In **Registers**, see the Schedule H, H1 and X registers and the GST tax ledger.
+9. Press Cmd+K (Ctrl+K on Windows) to search everything.
 
 ## Terms used in India
 
@@ -22,5 +26,5 @@ Open `index.html` in Chrome, Safari or Edge. It needs no installation and works 
 - **Khata**: a customer's running credit account.
 - **GST**: Goods and Services Tax.
 - **MRP**: maximum retail price, tax included.
-- **Schedule H and H1**: medicines sold only on prescription. H1 sales also go in a register.
+- **Schedule H, H1 and X**: medicines sold only on prescription. H1 and X sales also go in registers, and X is the strictest.
 - **Indent**: a ward's request for medicines.

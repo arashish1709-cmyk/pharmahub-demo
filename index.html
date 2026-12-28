@@ -42,7 +42,7 @@
 </div></section>
 
 <section class="b" id="does"><div class="in">
-  <h2>The whole day, from first bill to GST return</h2>
+  <h2>From the first scan to the GST return</h2>
   <div class="does" id="dl"></div>
 </div></section>
 
@@ -75,7 +75,12 @@ show(0, null);
 const H = [[9, 5], [12, 7, 10], [18, 9], [14, 10, 6], [22, 8], [16, 13, 9], [20, 15], [26, 12, 8], [19, 16, 9], [28, 14], [24, 17, 12], [30, 20, 11]], now = new Date();
 el('exp').innerHTML = H.map((c, i) => `<div class="${i < 1 ? 'n' : i < 3 ? 's' : ''}">${c.map(h => `<i style="height:calc(${h / 64} * clamp(200px,25vw,320px))"></i>`).join('')}</div>`).join('');
 el('mon').innerHTML = H.map((_, i) => `<span>${new Date(now.getFullYear(), now.getMonth() + i, 1).toLocaleDateString('en-IN', {month:'short'})}</span>`).join('');
-el('dl').innerHTML = [['bill','Billing','Find by name, salt or rack. Split a strip. GST is worked out from the MRP.'],['stock','Batches','Every sale leaves from the batch that expires first, without anyone checking.'],['buy','Purchases','Reorder lists build themselves from what sells. Receive with batch and expiry.'],['khata','Credit','Dues by age, part payments and a reminder message ready to send.'],['file','Schedule H1 register','Patient, prescriber and quantity are recorded while you bill.'],['reports','GST and reports','GSTR-1 sections, HSN summary and stock value, ready to download.']].map(([i, t, d]) => `<div>${ic(i, 30)}<h3>${t}</h3><p>${d}</p></div>`).join('');
+el('dl').innerHTML = [
+  ['stock','Inventory',[['Barcode scanning','Use a hand scanner or the device camera. An expired pack is stopped at the counter.'],['Live batch tracking','Every sale, delivery, return and transfer is on the batch’s own trail.'],['Expiry management','The batch that expires first is sold first. A 12-month view shows what is next.']]],
+  ['buy','Sales and purchases',[['Fast billing','Scan or type, split a strip, take payment. GST is worked out from the MRP.'],['Supplier invoice matching','Order, delivery and invoice side by side. Overcharged? Raise the debit note there.'],['Credit accounts','Limits and dues by age for customers, running accounts for suppliers.']]],
+  ['stores','Many stores, one warehouse',[['Central control','Stock value, shortages and expiry for every location on one screen.'],['Store transfers','Requested, approved, on the way, received. Anything short is recorded.'],['Top-up suggestions','The warehouse sees which store is running low and what it can spare.']]],
+  ['registers','Compliance',[['Schedule H, H1 and X','Doctor, patient, batch and quantity are recorded while you bill.'],['GST registers','Sales, purchases and tax ledger, with GSTR-1 sections and HSN summary.'],['Checks before filing','Finds unmatched invoices, bill number gaps and missing prescription details.']]]
+].map(([i, t, l]) => `<div>${ic(i, 30)}<h3>${t}</h3><dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`).join('');
 }</script>
 </body>
 </html>
