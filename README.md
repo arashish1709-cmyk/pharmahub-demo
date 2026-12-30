@@ -6,7 +6,9 @@ All shops, people, prices and figures are invented sample data. Nothing is saved
 
 ## How to view it
 
-Open `index.html` in Chrome, Safari or Edge. It needs no installation and works offline.
+Open https://arashish1709-cmyk.github.io/pharmahub-demo/ in any browser.
+
+To use a downloaded copy, open `index.html` in Chrome, Safari or Edge. It needs no installation and works offline.
 
 ## Things to try
 
