@@ -48,17 +48,17 @@ const CATALOGUE = [
  ['Ketamine 50 mg/ml injection','Ketamine','inj',1,'X','Controlled','Locker',96,.70,6,10,'#eef3f6','#3f6f9f',[[13,16]]],
 ];
 const MODES = {
-  store:{key:'store', label:'Medical store', name:'Sanjeevani Medicos', place:'Main counter', user:'Neha', icon:'store', price:1, bills:46, qty:[5,20], reqLabel:null,
-    nav:['today','bill','stock','expiry','buy','stores','khata','registers','reports'], party:'Customer', walk:'Walk-in customer'},
-  hospital:{key:'hospital', label:'Hospital pharmacy', name:'Aarogya Hospital', place:'Central pharmacy', user:'Imran', icon:'hospital', price:1, bills:88, qty:[5,30], reqLabel:'Ward indents',
-    nav:['today','requests','bill','stock','expiry','buy','stores','registers','reports'], party:'Patient', walk:'OPD patient'},
-  wholesale:{key:'wholesale', label:'Wholesaler', name:'Mehta Pharma Distributors', place:'Warehouse 1', user:'Rajesh', icon:'wholesale', price:.78, bills:24, qty:[150,900], reqLabel:'Orders',
-    nav:['today','requests','stock','expiry','buy','stores','khata','registers','reports'], party:'Retailer', walk:'Cash retailer'}
+  store:{key:'store', label:'Medical store', name:'Sanjeevani Medicos', place:'Main counter', user:'Neha Kapoor', icon:'store', price:1, bills:46, qty:[5,20], reqLabel:null,
+    nav:['today','bill','sales','stock','expiry','buy','stores','khata','gst','registers','reports','team'], party:'Customer', walk:'Walk-in customer'},
+  hospital:{key:'hospital', label:'Hospital pharmacy', name:'Aarogya Hospital', place:'Central pharmacy', user:'Imran Qureshi', icon:'hospital', price:1, bills:88, qty:[5,30], reqLabel:'Ward indents',
+    nav:['today','requests','bill','sales','stock','expiry','buy','stores','khata','gst','registers','reports','team'], party:'Patient', walk:'OPD patient'},
+  wholesale:{key:'wholesale', label:'Wholesaler', name:'Mehta Pharma Distributors', place:'Warehouse 1', user:'Rohan Mehta', icon:'wholesale', price:.78, bills:24, qty:[150,900], reqLabel:'Orders',
+    nav:['today','requests','bill','sales','stock','expiry','buy','stores','khata','gst','registers','reports','team'], party:'Retailer', walk:'Cash retailer'}
 };
 const SUPPLIERS = ['Apex Pharma Supply Co','MedLine Wholesale Distributors','Northfield Remedies'];
 const PEOPLE = {
   store:[['Sunita Rao',2,1,0],['Harpreet Gill',1,0,1],['Mohan Iyer',1,2,0],['Farah Khan',1,0,0],['City Dental Clinic',5,3,2],['Deepak Joshi',0,1,1],['Lata Kulkarni',2,0,0]],
-  hospital:[['Meera Nair',1,0,0]],
+  hospital:[['Municipal staff scheme',34,12,0],['Railway staff scheme',28,0,9],['Sunrise Insurance desk',41,18,0],['Meera Nair',2,0,0]],
   wholesale:[['Sanjeevani Medicos',9,4,0],['Green Cross Chemist',6,3,5],['New Life Pharmacy',12,0,0],['Shree Ganesh Medical',4,6,2],['Aarogya Hospital',22,9,0],['Wellcare Drug House',3,0,4]]
 };
 /* Prescribers and other locations. Kind, stock size against this shop, and which one you are standing in */
@@ -68,12 +68,16 @@ const SITES = {
   hospital:[['Central pharmacy','Warehouse',1,true],['OPD block','Store',.4],['Emergency block','Store',.35],['City annexe','Store',.5]],
   wholesale:[['Warehouse 1','Warehouse',1,true],['North depot','Depot',.6],['Airport Road depot','Depot',.4]]
 };
+/* Each report opens a screen: view, then which tab to show */
 const REPORT_LIST = {
-  'Sales':['Business overview*','Sales analytics*','Daily, monthly and annual revenue*','Product-wise sales*','Category-wise sales*','Profit and margin analysis','Day-end reconciliation','User activity'],
-  'Stock':['Inventory valuation*','Stock movement*','Batch and expiry*','Low stock*','Dead and slow-moving stock','Schedule H1 register*'],
-  'Purchases and credit':['Purchase analytics','Customer credit and receivables*','Supplier payables*','Financial audit trail'],
-  'GST and compliance':['Tax dashboard*','GST transaction summary*','GST rate and tax mapping','GST sales register*','GST purchase register*','GSTR-1 preparation*','GSTR-3B summary*','HSN-wise sales summary*','Tax liability and ITC*','E-invoice status','E-invoice details and cancellation','E-way bill status','E-way bill details','Filing period reconciliation','Compliance exceptions*']
+  'Sales':{'Business overview':'today', 'Sales analytics':'reports:rep:sales', 'Daily, monthly and annual revenue':'reports:rep:sales', 'Product-wise sales':'reports:rep:prod', 'Category-wise sales':'reports:rep:prod', 'Profit and margin analysis':'reports:rep:profit', 'Day-end reconciliation':'sales:sal:cash', 'User activity':'team:tm:log'},
+  'Stock':{'Inventory valuation':'reports:rep:stock', 'Stock movement':'stock:stk:moves', 'Batch and expiry':'expiry', 'Low stock':'buy:buy:suggest', 'Dead and slow-moving stock':'reports:rep:slow', 'Schedule H1 register':'registers:reg:h1'},
+  'Purchases and credit':{'Purchase analytics':'reports:rep:purch', 'Customer credit and receivables':'khata:kh:acc', 'Customer invoice register':'khata:kh:inv', 'Supplier payables':'buy:buy:dues', 'Financial audit trail':'team:tm:log'},
+  'GST and compliance':{'Tax dashboard':'gst:gt:tax', 'GST transaction summary':'gst:gt:r1', 'GST rate and tax mapping':'gst:gt:hsn', 'GST sales register':'gst:gt:sales', 'GST purchase register':'gst:gt:purch', 'GSTR-1 preparation':'gst:gt:r1', 'GSTR-3B summary':'gst:gt:r3', 'HSN-wise sales summary':'gst:gt:r1', 'Tax liability and ITC':'gst:gt:tax', 'E-invoice status':'gst:gt:einv', 'E-invoice details and cancellation':'gst:gt:einv', 'E-way bill status':'gst:gt:eway', 'E-way bill details':'gst:gt:eway', 'Filing period reconciliation':'gst:gt:file', 'Compliance exceptions':'gst:gt:tax'}
 };
+/* Medicines nobody has bought for a while, and how many days ago the last one went */
+const ASLEEP = {9:118, 28:214, 29:96};
+const newCart = () => ({lines:[], who:null, cust:null, disc:0, coupon:false, pts:false, note:''});
 function seedState(mode) {
   const M = MODES[mode], r = rng({store:11, hospital:23, wholesale:37}[mode]), pick = a => a[Math.floor(r() * a.length)];
   const meds = CATALOGUE.map((c, i) => ({id:i, name:c[0], mol:c[1], form:c[2], pack:c[3], sch:c[4], cat:c[5], rack:c[6], price:Math.round(c[7]*M.price*100)/100, mrp:c[7], cost:c[7]*M.price*c[8], min:c[9], sold:c[10], c1:c[11], c2:c[12],
@@ -82,30 +86,40 @@ function seedState(mode) {
   people.forEach(p => p.age.forEach((a, j) => a && p.log.push({d:ago([9, 41, 74][j] + p.id), t:'Credit bill', amt:a})));
   const pays = mode === 'wholesale' ? ['Khata','Khata','UPI','Cash'] : mode === 'hospital' ? ['UPI','Card','Card','Cash'] : ['UPI','UPI','UPI','Cash','Cash','Card','Khata'];
   const names = ['Anil Verma','Pooja Shah','Ramesh Pillai','Kavita Desai','Sameer Ali','Geeta Menon','Vikas Yadav'], areas = ['12 Park Street','4 Hill Road','88 Market Road','Flat 6, Lake View'];
-  const bills = [];
-  for (let i = 0; i < M.bills; i++) {
-    const t = Math.round(545 + (i + r()*.8) / M.bills * 512), n = 1 + Math.floor(r()*3.2), items = [], seen = new Set();
-    for (let j = 0; j < n; j++) { const m = pick(meds); if (seen.has(m.id)) continue; seen.add(m.id); const big = m.pack === 1;
+  const awake = meds.filter(m => !(m.id in ASLEEP));
+  const day = (count, first, ctrl) => { const bills = []; for (let i = 0; i < count; i++) {
+    const t = Math.round(545 + (i + r()*.8) / count * (ctrl ? 512 : 720)), n = 1 + Math.floor(r()*3.2), items = [], seen = new Set();
+    for (let j = 0; j < n; j++) { const m = pick(awake); if (seen.has(m.id)) continue; seen.add(m.id); const big = m.pack === 1;
       items.push([m.id, big ? Math.max(1, Math.round((1 + r()*1.6) * (mode === 'wholesale' ? 24 : 1))) : mode === 'store' ? pick([m.pack, m.pack, m.pack*2, Math.min(6, m.pack)]) : Math.round((M.qty[0] + r()*(M.qty[1]-M.qty[0])) / m.pack + 1) * m.pack]); }
-    if (i === 12 && !seen.has(32)) items.push([32, mode === 'wholesale' ? 200 : 10]);
-    if (i === 30 && !seen.has(33)) items.push([33, 2]);
-    const total = Math.round(items.reduce((a, [id, u]) => a + u * meds[id].price / meds[id].pack, 0)), rx = mode !== 'wholesale' && items.some(([id]) => meds[id].sch !== 'OTC'), pay = pick(pays), doc = pick(DOCS);
+    if (ctrl && i === 12 && !seen.has(32)) items.push([32, mode === 'wholesale' ? 200 : 10]);
+    if (ctrl && i === 30 && !seen.has(33)) items.push([33, 2]);
+    items.forEach(x => { x[2] = 5; x[3] = x[1] * meds[x[0]].price / meds[x[0]].pack; });
+    const total = Math.round(items.reduce((a, x) => a + x[3], 0)), rx = mode !== 'wholesale' && items.some(([id]) => meds[id].sch !== 'OTC'), pay = pick(ctrl ? pays : pays.filter(p => p !== 'Khata')), doc = pick(DOCS);
     const who = pay === 'Khata' ? pick(people).name : mode === 'wholesale' ? pick(people).name : r() < .45 ? pick(names) : M.walk;
-    bills.push({no:1201 + i, t, who, items, total, pay, rx:rx ? {doc:doc[0], addr:doc[1], pat:who === M.walk ? pick(names) : who, pad:pick(areas)} : null});
-  }
+    bills.push({no:first + i, t, who, items, total, pay, by:r() < .8 ? 'cashier' : 'manager', rx:rx ? {doc:doc[0], addr:doc[1], pat:who === M.walk ? pick(names) : who, pad:pick(areas)} : null});
+  } return bills; };
+  /* A wholesaler sends one large order a day, big enough to need an e-way bill */
+  const large = l => { if (mode === 'wholesale') { const b = l.reduce((a, x) => x.total > a.total ? x : a), k = Math.ceil(54000 / b.total); b.items.forEach(x => { x[1] *= k; x[3] = Math.round(x[3] * k * 100) / 100; }); b.total = Math.round(b.total * k * 100) / 100; } return l; };
+  const bills = large(day(M.bills, 1201, true));
   const todayTotal = bills.reduce((a, b) => a + b.total, 0), wk = [.62, 1.06, 1, .98, 1.02, 1.08, 1.2], days = [];
   for (let i = 75; i >= 1; i--) { const d = new Date(NOW - i*DAY), f = wk[d.getDay()] * (.9 + r()*.22) * (1.32 - i*.0016); days.push({d:iso(d), total:Math.round(todayTotal*f), bills:Math.round(M.bills*1.3*f)}); }
+  /* The last six days are kept bill by bill */
+  const past = []; let first = 1201;
+  for (let i = 1; i <= 6; i++) { const d = days[days.length - i], l = large(day(d.bills, first -= d.bills, false)); l.forEach(b => b.d = d.d); d.total = l.reduce((a, b) => a + b.total, 0); past.unshift(...l); }
+  /* Today's credit bills sit on each customer's account */
+  people.forEach(p => p.log.forEach((l, j) => l.no = first - 60 * (j + 1) - p.id * 7));
+  bills.forEach(b => { const p = b.pay === 'Khata' && people.find(x => x.name === b.who); if (p) { p.age[0] += b.total; p.log.push({d:iso(NOW), t:'Credit bill', amt:b.total, no:b.no}); } });
   /* Size stock and sales per medicine so they add up to the shop's own 30-day total */
   const month = days.slice(-29).reduce((a, d) => a + d.total, 0) + todayTotal, k = month / meds.reduce((a, m) => a + m.sold * m.price, 0);
-  meds.forEach((m, i) => { m.sold = Math.max(1, Math.round(m.sold * k)); m.min = Math.ceil(m.min * k); m.batches.forEach((b, j) => { b.units = Math.max(1, Math.round(b.units / m.pack * k)) * m.pack; if (!j && m.pack > 1 && mode !== 'wholesale') b.units -= i * 3 % m.pack; }); });
-  const S = {mode, meds, people, bills, days, nextBill:1201 + M.bills, nextPo:318, cart:{lines:[], who:null, disc:0}, done:[], returned:[]};
+  meds.forEach((m, i) => { m.sold = m.id in ASLEEP ? 0 : Math.max(1, Math.round(m.sold * k)); m.min = Math.ceil(m.min * k); m.batches.forEach((b, j) => { b.units = Math.max(1, Math.round(b.units / m.pack * k)) * m.pack; if (!j && m.pack > 1 && mode !== 'wholesale') b.units -= i * 3 % m.pack; }); });
+  const S = {mode, meds, people, bills, past, days, sups:[...SUPPLIERS], nextBill:1201 + M.bills, nextPo:318, cart:newCart(), done:[], returned:[]};
   S.pos = [{no:317, sup:SUPPLIERS[0], d:ago(2), st:'Arriving today', lines:[[7,30],[15,40]]},{no:316, sup:SUPPLIERS[1], d:ago(1), st:'Sent', lines:[[24,24],[22,60]]},{no:315, sup:SUPPLIERS[2], d:ago(6), st:'Received', lines:[[14,60],[17,40]]},{no:314, sup:SUPPLIERS[0], d:ago(8), st:'Received', lines:[[0,60],[10,30]]}].map(p => ({...p, lines:p.lines.map(([id, q]) => [id, Math.max(5, Math.round(q*k/5)*5)])}));
   const q = mode === 'hospital' ? 1 : 8;
   S.reqs = mode === 'store' ? [] : (mode === 'hospital'
     ? [['ICU','Sister Leela',1,'Urgent',[[30,12],[31,10],[19,2]]],['Ward 3, Medical','Sister Anu',1,'',[[17,4],[10,3],[14,3]]],['Emergency','Dr. Rohit',1,'Urgent',[[31,6],[1,5],[7,4]]],['Maternity','Sister Joy',2,'',[[28,6],[0,4]]],['Operation theatre 2','Sister Ruth',2,'',[[30,8],[29,5]]],['Ward 5, Paediatrics','Sister Asha',3,'',[[20,20],[21,3]]]]
     : [['Green Cross Chemist','Route 2',1,'Urgent',[[0,20],[17,10],[7,15]]],['New Life Pharmacy','Route 1',1,'',[[11,12],[14,14]]],['Shree Ganesh Medical','Route 4',1,'',[[22,18],[23,6]]],['Sanjeevani Medicos','Route 1',2,'',[[5,10],[6,6],[26,8]]],['Wellcare Drug House','Route 3',3,'',[[20,60],[1,16]]]]
   ).map((x, i) => ({id:i, no:(mode === 'hospital' ? 'IND-' : 'ORD-') + (741 + i), who:x[0], by:x[1], st:x[2], tag:x[3], at:`${3 + (i*2)%4}:${i%2 ? '05' : '40'} pm`, lines:x[4].map(([id, n]) => ({id, packs:n*q, ok:x[2] > 2}))}));
-  seedOps(S, mode, r, k);
+  seedOps(S, mode, r, k); seedMore(S, mode, r, k);
   return S;
 }
 /* Stock movements, supplier invoices, credit limits, other stores and transfers */
@@ -122,7 +136,7 @@ function seedOps(S, mode, r, k) {
   /* Older weekly invoices, sized to what the shop sold, so input credit adds up */
   for (let w = 1; w <= 9; w++) SUPPLIERS.forEach((sup, i) => { const age = w * 7 + 3 + i, wk = S.days.slice(-age - 1, -age + 6).reduce((a, d) => a + d.total, 0), amt = Math.round(wk * .235 * (.9 + r() * .2));
     S.inv.push({no:`${['AP','ML','NR'][i]}/${1950 - w * 9 + i * 340}`, sup, po:300 - w * 3 + i, d:ago(age), st:'Approved', dn:0, amt}); if (age > 28) S.pays.push({sup, d:ago(age - 28), amt}); });
-  S.people.forEach((p, i) => { const o = p.age.reduce((a, b) => a + b, 0); p.limit = mode === 'wholesale' ? Math.max(1e5, Math.ceil(o * 1.12 / 5e4) * 5e4) : 5000; p.lic = `20B-${4107 + i * 37}`; });
+  S.people.forEach((p, i) => { const o = p.age.reduce((a, b) => a + b, 0); p.limit = mode === 'wholesale' ? Math.max(1e5, Math.ceil(o * 1.12 / 5e4) * 5e4) : Math.max(5000, Math.ceil(o * 1.15 / 1000) * 1000); p.lic = `20B-${4107 + i * 37}`; });
   S.sites = SITES[mode].map(([name, kind, f, here], i) => { const s = {id:i, name, kind, f, here:!!here, b:{}}; if (!here) meds.forEach(m => { const short = kind !== 'Warehouse' && r() < .13; s.b[m.id] = m.batches.filter(b => daysTo(b.exp) >= 0).map(b => ({...b, units:Math.round(b.units / m.pack * f * (.7 + r() * .7) * (short ? .1 : 1)) * m.pack})).filter(b => b.units); }); return s; });
   const W = S.sites.findIndex(s => s.kind === 'Warehouse'), [A, B] = S.sites.filter(s => s.id !== W && !s.here).map(s => s.id), H = S.sites.findIndex(s => s.here), T = (no, from, to, st, lines) => ({no, from, to, st, lines:lines.map(([id, n, got]) => ({id, packs:n, got, b:st > 1 ? [{no:first(meds[id]).no, exp:first(meds[id]).exp, units:n * meds[id].pack}] : null})), log:[{d:ago(2), t:615}, {d:ago(1), t:700}, {d:st > 2 ? ago(1) : today, t:st > 2 ? 780 : 890}, {d:ago(1), t:985}].slice(0, st + 1)});
   S.tr = [T(61, W, A, 0, [[0, q(12)], [17, q(6)]]), T(60, W, B, 1, [[14, q(10)]]), T(59, W, W === H ? A : H, 2, [[12, q(12)], [7, q(8)]]), T(58, A, H, 3, [[22, q(10), q(10) - 2]])]; S.nextTr = 62;
