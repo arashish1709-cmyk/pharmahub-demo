@@ -14,8 +14,8 @@
 <body>
 <header class="site"><div class="in">
   <a class="brand" href="index.html" id="brand"><span>PharmaHub<small>GreenMinds Industries</small></span></a>
-  <nav aria-label="Page"><a href="#who">Who it’s for</a><a href="#expiry">Expiry</a><a href="#does">What it does</a></nav>
-  <a class="btn" href="app.html#store/today">Open demo</a>
+  <nav aria-label="Page"><a href="#who">Who it’s for</a><a href="#expiry">Expiry</a><a href="#does">What it does</a><a href="#price">Price</a></nav>
+  <a class="btn" href="app.html">Sign in</a>
 </div></header>
 <main>
 <section class="top"><div class="in">
@@ -23,7 +23,7 @@
     <h1>Every strip, batch and rupee accounted for.</h1>
     <p class="lead">Billing, stock, expiry, credit and GST in one place, for medical stores, hospital pharmacies and medicine wholesalers.</p>
     <div class="cta"><a class="btn big pri" href="app.html#store/today">Try the working demo</a><a class="btn big alt" href="#who">See it for your business</a></div>
-    <p class="small">Design demo with sample data. No sign-up needed.</p>
+    <p class="small">Design demo with sample data. Choose a test login and look around.</p>
   </div>
   <div class="try" id="try"></div>
 </div></section>
@@ -46,10 +46,18 @@
   <div class="does" id="dl"></div>
 </div></section>
 
+<section class="b shelf" id="price"><div class="in">
+  <h2>One price for the whole business</h2>
+  <p class="lead">Try it free for 14 days. Pay by UPI, card, net banking or bank transfer, and get a GST invoice each time.</p>
+  <div class="pricebar" id="ps"></div><div class="prices" id="pl"></div>
+  <p class="key">Extra staff logins cost ₹249 a month each. Monthly plans can renew by UPI or card, and you can stop any time. This is a demo, so no real payment is taken.</p>
+</div></section>
+
 <section class="b end"><div class="in"><h2>Bill a strip, receive a delivery, clear a khata.</h2><a class="btn big pri" href="app.html#store/bill">Open the billing counter</a></div></section>
 </main>
 <footer class="f"><div class="in"><span>PharmaHub design demo. All shops, people and figures are samples.</span><span>Made in India</span></div></footer>
 <script src="js/ui.js"></script>
+<script src="js/plan.js"></script>
 <script>{
 const el = i => document.getElementById(i);
 el('brand').insertAdjacentHTML('afterbegin', LOGO);
@@ -79,8 +87,14 @@ el('dl').innerHTML = [
   ['stock','Inventory',[['Barcode scanning','Use a hand scanner or the device camera. An expired pack is stopped at the counter.'],['Live batch tracking','Every sale, delivery, return and transfer is on the batch’s own trail.'],['Expiry management','The batch that expires first is sold first. A 12-month view shows what is next.']]],
   ['buy','Sales and purchases',[['Fast billing','Scan or type, split a strip, take payment. GST is worked out from the MRP.'],['Supplier invoice matching','Order, delivery and invoice side by side. Overcharged? Raise the debit note there.'],['Credit accounts','Limits and dues by age for customers, running accounts for suppliers.']]],
   ['stores','Many stores, one warehouse',[['Central control','Stock value, shortages and expiry for every location on one screen.'],['Store transfers','Requested, approved, on the way, received. Anything short is recorded.'],['Top-up suggestions','The warehouse sees which store is running low and what it can spare.']]],
-  ['registers','Compliance',[['Schedule H, H1 and X','Doctor, patient, batch and quantity are recorded while you bill.'],['GST registers','Sales, purchases and tax ledger, with GSTR-1 sections and HSN summary.'],['Checks before filing','Finds unmatched invoices, bill number gaps and missing prescription details.']]]
+  ['registers','Compliance',[['Schedule H, H1 and X','Doctor, patient, batch and quantity are recorded while you bill.'],['GST registers','Sales, purchases and tax ledger, with GSTR-1 sections and HSN summary.'],['Checks before filing','Finds unmatched invoices, bill number gaps and missing prescription details.'],['E-invoices and e-way bills','See which are made, waiting or failed, and what is on the road.']]],
+  ['sales','Counter and cash',[['Returns and cancelled bills','Stock, khata and GST are corrected together.'],['Cash register','Count the drawer at closing. Any difference needs a reason.'],['Split payment and offers','Part cash, part UPI, with coupons and loyalty points.']]],
+  ['team','Team and access',[['A login for each role','Owner, manager, cashier and staff each see only their own work.'],['Roles you can change','Tick what a role may do, or make a new one.'],['Activity log','Who changed a price, cancelled a bill or adjusted stock, and when.']]]
 ].map(([i, t, l]) => `<div>${ic(i, 30)}<h3>${t}</h3><dl>${l.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`).join('');
+/* Prices */
+let yearly = false; const prices = () => { el('pl').innerHTML = PLANS.map(p => `<article><h3>${p.key}</h3><p>${p.for}</p><strong>${inr(p.month * (yearly ? 10 : 1))}</strong><small>a ${yearly ? 'year' : 'month'}, plus 18% GST</small><ul><li>${p.seats === Infinity ? 'Unlimited staff' : p.seats + ' staff logins'}</li><li>${p.stores === Infinity ? 'Unlimited stores' : plural(p.stores, 'store')}</li>${p.has.map(h => `<li>${h}</li>`).join('')}</ul><a class="btn pri" href="app.html#signup">Start free trial</a></article>`).join(''); };
+el('ps').innerHTML = seg('per', [['m', 'Monthly'], ['y', 'Yearly, save 17%']], 'm'); placeThumbs(el('ps')); prices(); addEventListener('load', () => placeThumbs(el('ps')));
+el('ps').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { segPick(b); yearly = b.dataset.v === 'y'; prices(); } });
 }</script>
 </body>
 </html>

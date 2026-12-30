@@ -11,7 +11,7 @@ Open `index.html` in Chrome, Safari or Edge. It needs no installation and works 
 ## Things to try
 
 1. On the home page, tap the capsules in the strip and watch the price change.
-2. Choose **Try the working demo**, then **Billing**. Add a medicine, sell a few loose tablets and take payment.
+2. Choose **Sign in**, pick a test login, then open **Billing**. Add a medicine, sell a few loose tablets and take payment.
 3. Open **Expiry** to see which stock runs out of date over the next 12 months.
 4. Click the shop name at the top left to switch between store, hospital and wholesaler.
 5. In **Billing**, tap the scan button and choose a sample pack. Try the expired one. The barcodes are made-up in-store codes.
@@ -20,6 +20,21 @@ Open `index.html` in Chrome, Safari or Edge. It needs no installation and works 
 8. In **Registers**, see the Schedule H, H1 and X registers and the GST tax ledger.
 9. In **Stock**, choose **Add medicine** and save one. It can be billed, scanned and transferred right away.
 10. Press Cmd+K (Ctrl+K on Windows) to search everything.
+11. Sign in as a cashier, then as an owner, and compare the menus. The owner can change what each role may do in **Team**.
+12. In **Sales**, return an item, cancel a bill, then count the cash drawer and close the day.
+13. In **GST**, see GSTR-1, GSTR-3B, filing dates, e-invoices and e-way bills. All numbers are samples and nothing is sent to the government.
+14. In **Settings**, open **Plan and payment** and buy a plan. The checkout is a test: no money moves and no card or bank details are asked for.
+15. On the sign-in page, choose **Register a new business** to start a sample free trial.
+
+## Test logins
+
+The password for all of them is `demo123`. They work only in this demo.
+
+| Business | Owner | Manager | Cashier | Staff |
+|---|---|---|---|---|
+| Pharmacy | pharmacy.owner | pharmacy.manager | pharmacy.cashier | pharmacy.staff |
+| Hospital | hospital.owner | hospital.manager | hospital.cashier | hospital.staff |
+| Stockist | stockist.owner | stockist.manager | stockist.cashier | stockist.staff |
 
 ## Terms used in India
 
